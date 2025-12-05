@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Universidad - SOAP + REST</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1 { text-align: center; }
+    h2 { margin-top: 30px; }
+    form { margin-bottom: 15px; }
+    label { display: block; margin-top: 5px; }
+    input { padding: 4px; width: 250px; }
+    button { margin-top: 10px; padding: 6px 12px; cursor: pointer; }
+    .seccion { border: 1px solid #ddd; padding: 15px; margin-bottom: 20px; border-radius: 8px; }
+    textarea { width: 100%; height: 120px; }
+    table { border-collapse: collapse; margin-top: 10px; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 4px 8px; font-size: 14px; }
+    th { background: #f5f5f5; }
+  </style>
+</head>
+<body>
+  <h1>Mini Frontend Unificado (SOAP + REST)</h1>
+
+  <!-- ================= ALUMNOS (SOAP) ================= -->
+  <div class="seccion">
+    <h2>Alumnos (SOAP - Python)</h2>
+
+    <form id="formAlumno">
+      <label>Matrícula:
+        <input type="text" id="matricula">
+      </label>
+      <label>Nombre:
+        <input type="text" id="nombre">
+      </label>
+      <label>Apellido:
+        <input type="text" id="apellido">
+      </label>
+      <label>Correo:
+        <input type="email" id="correo">
+      </label>
+      <label>Carrera:
+        <input type="text" id="carrera">
+      </label>
+
+      <button type="button" onclick="registrarAlumno()">Registrar alumno (SOAP)</button>
+      <button type="button" onclick="listarAlumnos()">Listar alumnos (SOAP)</button>
+    </form>
+
+    <h3>Respuesta SOAP (raw XML)</h3>
+    <textarea id="soapResponse" readonly></textarea>
+
+    <h3>Alumnos (tabla parseada)</h3>
+    <table id="tablaAlumnos">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Matrícula</th>
+          <th>Nombre</th>
+          <th>Apellido</th>
+          <th>Correo</th>
+          <th>Carrera</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- ================= CURSOS (REST) ================= -->
+  <div class="seccion">
+    <h2>Cursos (REST - Java Spring)</h2>
+
+    <form id="formCurso">
+      <label>Clave:
+        <input type="text" id="claveCurso">
+      </label>
+      <label>Nombre:
+        <input type="text" id="nombreCurso">
+      </label>
+      <label>Créditos:
+        <input type="number" id="creditosCurso">
+      </label>
+
+      <button type="button" onclick="registrarCurso()">Registrar curso (REST)</button>
+      <button type="button" onclick="cargarCursos()">Listar cursos (REST)</button>
+    </form>
+
+    <h3>Eliminar curso por ID</h3>
+    <label>ID del curso:
+      <input type="number" id="idCursoEliminar">
+    </label>
+    <button type="button" onclick="eliminarCurso()">Eliminar curso</button>
+
+    <h3>Cursos registrados</h3>
+    <table id="tablaCursos">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Clave</th>
+          <th>Nombre</th>
+          <th>Créditos</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    // =========================
+    // CONFIGURACIÓN DE URLs
+    // =========================
+    const SOAP_URL = "http://127.0.0.1:8000";          // Python SOAP
+    const REST_URL = "http://localhost:8080/api/cursos"; // Spring REST
+
+    // =====================================================
+    //  ALUMNOS (SOAP)
+    // =====================================================
+
+    async function registrarAlumno() {
+      const matricula = document.getElementById("matricula").value;
+      const nombre    = document.getElementById("nombre").value;
+      const apellido  = document.getElementById("apellido").value;
+      const correo    = document.getElementById("correo").value;
+      const carrera   = document.getElementById("carrera").value;
+
+      const xmlBody = `
+        <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+                          xmlns:est="mx.uva.estudiantes.soap">
+          <soapenv:Header/>
+          <soapenv:Body>
+            <est:registrar_estudiante>
+              <est:matricula>${matricula}</est:matricula>
+              <est:nombre>${nombre}</est:nombre>
+              <est:apellido>${apellido}</est:apellido>
+              <est:correo>${correo}</est:correo>
+              <est:carrera>${carrera}</est:carrera>
+            </est:registrar_estudiante>
+          </soapenv:Body>
+        </soapenv:Envelope>
+      `.trim();
+
+      try {
+        const res = await fetch(SOAP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/xml;charset=utf-8" },
+          body: xmlBody
+        });
+
+        const text = await res.text();
+        document.getElementById("soapResponse").value = text;
+        alert("Alumno enviado al servicio SOAP (revisa el XML de respuesta).");
+      } catch (err) {
+        console.error(err);
+        alert("Error al llamar al servicio SOAP.");
+      }
+    }
+
+    async function listarAlumnos() {
+      const xmlBody = `
+        <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+                          xmlns:est="mx.uva.estudiantes.soap">
+          <soapenv:Header/>
+          <soapenv:Body>
+            <est:listar_estudiantes/>
+          </soapenv:Body>
+        </soapenv:Envelope>
+      `.trim();
+
+      try {
+        const res = await fetch(SOAP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/xml;charset=utf-8" },
+          body: xmlBody
+        });
+
+        const text = await res.text();
+        document.getElementById("soapResponse").value = text;
+
+        // Parseo muy simple del XML para llenar la tabla
+        const parser = new DOMParser();
+        const xml = parser.parseFromString(text, "text/xml");
+
+        const alumnosNodes = xml.getElementsByTagName("tns:EstudianteModel");
+        const tbody = document.querySelector("#tablaAlumnos tbody");
+        tbody.innerHTML = "";
+
+        for (let i = 0; i < alumnosNodes.length; i++) {
+          const n = alumnosNodes[i];
+
+          // Ojo: los nombres de las etiquetas pueden variar según cómo Spyne las genere.
+          const id          = getXmlText(n, "tns:id_estudiante");
+          const matricula   = getXmlText(n, "tns:matricula");
+          const nombre      = getXmlText(n, "tns:nombre");
+          const apellido    = getXmlText(n, "tns:apellido");
+          const correo      = getXmlText(n, "tns:correo");
+          const carrera     = getXmlText(n, "tns:carrera");
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${id || ""}</td>
+            <td>${matricula || ""}</td>
+            <td>${nombre || ""}</td>
+            <td>${apellido || ""}</td>
+            <td>${correo || ""}</td>
+            <td>${carrera || ""}</td>
+          `;
+          tbody.appendChild(tr);
+        }
+
+      } catch (err) {
+        console.error(err);
+        alert("Error al listar alumnos desde SOAP.");
+      }
+    }
+
+    // Función auxiliar para leer texto de un nodo XML
+    function getXmlText(parent, tagName) {
+      const el = parent.getElementsByTagName(tagName)[0];
+      return el ? el.textContent : "";
+    }
+
+    // =====================================================
+    //  CURSOS (REST)
+    // =====================================================
+
+    async function registrarCurso() {
+      const clave    = document.getElementById("claveCurso").value;
+      const nombre   = document.getElementById("nombreCurso").value;
+      const creditos = parseInt(document.getElementById("creditosCurso").value || "0", 10);
+
+      const body = { clave, nombre, creditos };
+
+      try {
+        const res = await fetch(REST_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+
+        if (!res.ok) {
+          const txt = await res.text();
+          console.error(txt);
+          alert("Error al registrar curso (ver consola).");
+          return;
+        }
+
+        alert("Curso registrado correctamente.");
+        cargarCursos();
+
+      } catch (err) {
+        console.error(err);
+        alert("Error al conectar con la API REST.");
+      }
+    }
+
+    async function cargarCursos() {
+      try {
+        const res = await fetch(REST_URL);
+        const data = await res.json();
+
+        const tbody = document.querySelector("#tablaCursos tbody");
+        tbody.innerHTML = "";
+
+        data.forEach(curso => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${curso.id_curso || curso.id || ""}</td>
+            <td>${curso.clave}</td>
+            <td>${curso.nombre}</td>
+            <td>${curso.creditos}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        console.error(err);
+        alert("Error al cargar cursos.");
+      }
+    }
+
+    async function eliminarCurso() {
+      const id = document.getElementById("idCursoEliminar").value;
+      if (!id) {
+        alert("Escribe el ID del curso a eliminar.");
+        return;
+      }
+
+      try {
+        const res = await fetch(`${REST_URL}/${id}`, { method: "DELETE" });
+        if (res.status === 204) {
+          alert("Curso eliminado correctamente.");
+          cargarCursos();
+        } else {
+          const txt = await res.text();
+          console.error(txt);
+          alert("No se pudo eliminar el curso (ver consola).");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("Error al eliminar curso.");
+      }
+    }
+
+    // Cargar cursos al abrir la página
+    cargarCursos();
+  </script>
+</body>
+</html>
+
